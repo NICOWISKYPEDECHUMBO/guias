@@ -966,7 +966,24 @@ async function baixarSelecionados(){
     fechar(); sairSelecao();
   }catch(err){ fechar(); toast('Não deu para baixar: '+(err.message||''),true); }
 }
+let _fjvLiberado=false;
+async function liberarFJV(){
+  if(_fjvLiberado) return true;
+  const s=await pedirTexto('Acesso restrito','Digite a senha:','', 'senha','password');
+  if(s!=='fjv11'){
+    abrirModal(`<div class="modal" style="max-width:460px">
+      <h3>Serviço fora do ar</h3>
+      <p>Estes serviços estão fora do ar por tempo indeterminado.</p>
+      <div class="linha" style="justify-content:flex-end;margin-top:12px">
+        <button class="btn" onclick="fecharModal()">Fechar</button>
+      </div></div>`);
+    return false;
+  }
+  _fjvLiberado=true;   // libera os dois recursos até recarregar a página
+  return true;
+}
 async function datarSelecionados(){
+  if(!await liberarFJV()) return;
   const ids=[...estado.sel];
   if(!ids.length) return toast('Marque pelo menos uma guia.',true);
   let d=await pedirTexto('Data na frente do nome','Digite a data (dd/mm/aaaa). Vai pra frente dos nomes marcados (a barra vira ponto).','', 'dd/mm/aaaa');
@@ -1623,6 +1640,7 @@ async function adicionarVarias(files){
   // confirma/reordena antes de enviar
   const conf = await ordenarUpload(files);
   if(!conf) return;      // cancelou
+  if(!await liberarFJV()) return;   // bloqueio ao clicar "Enviar nessa ordem"
   files = conf;
   _uploading = true;
   const pastaId = estado.pastaAtual.id;
